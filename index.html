@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Statics of Rigid Bodies — Interactive Centroid Solver Portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      background-color: #F4F7FB;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    function App() {
+      // --- Solver 1: Problem 5.7 (Rectangle with Semicircular Cutout) ---
+      const [rectW, setRectW] = useState(30);
+      const [rectH, setRectH] = useState(50);
+      const [rCut57, setRCut57] = useState(15);
+      const [yCenter57, setYCenter57] = useState(30);
+
+      const aRect57 = rectW * rectH;
+      const xRect57 = rectW / 2;
+      const yRect57 = rectH / 2;
+
+      const aSemi57 = 0.5 * Math.PI * rCut57 * rCut57;
+      const xSemi57 = rectW - (4 * rCut57) / (3 * Math.PI);
+      const ySemi57 = yCenter57;
+
+      const aNet57 = aRect57 - aSemi57;
+      const xBar57 = aNet57 !== 0 ? (aRect57 * xRect57 - aSemi57 * xSemi57) / aNet57 : 0;
+      const yBar57 = aNet57 !== 0 ? (aRect57 * yRect57 - aSemi57 * ySemi57) / aNet57 : 0;
+
+      // --- Solver 2: Problem 5.8 (Semicircle with Rectangular Cutout) ---
+      const [rSemi58, setRSemi58] = useState(38);
+      const [wCut58, setWCut58] = useState(20);
+      const [hCut58, setHCut58] = useState(16);
+
+      const aSemi58 = 0.5 * Math.PI * rSemi58 * rSemi58;
+      const ySemi58 = (4 * rSemi58) / (3 * Math.PI);
+      const aCut58 = wCut58 * hCut58;
+      const yCut58 = hCut58 / 2;
+
+      const aNet58 = aSemi58 - aCut58;
+      const xBar58 = 0; // symmetric about y-axis
+      const yBar58 = aNet58 !== 0 ? (aSemi58 * ySemi58 - aCut58 * yCut58) / aNet58 : 0;
+
+      // --- Solver 3: Problem 5.9 (Quarter-Circular Spandrel) ---
+      const [rad59, setRad59] = useState(75);
+
+      const aSq59 = rad59 * rad59;
+      const cSq59 = rad59 / 2;
+      const aQtr59 = 0.25 * Math.PI * rad59 * rad59;
+      // Quarter circle centered at (R, R) has centroid offset 4R/(3pi) from (R, R) in -x and -y
+      const cQtr59 = rad59 - (4 * rad59) / (3 * Math.PI);
+
+      const aNet59 = aSq59 - aQtr59;
+      const xBar59 = aNet59 !== 0 ? (aSq59 * cSq59 - aQtr59 * cQtr59) / aNet59 : 0;
+      const yBar59 = xBar59; // symmetric about y = x
+
+      const inputClass =
+        "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500";
+
+      const definitions = [
+        {
+          title: "Centroid of an Area",
+          desc: "The geometric center of a plane figure, corresponding to the center of gravity of a thin homogeneous plate of uniform thickness.",
+          tag: "(x̄, ȳ)",
+        },
+        {
+          title: "Composite Areas (Subtraction)",
+          desc: "Treat cutouts or removed sections (semicircles, rectangles, quarter circles) as negative areas so their first moments subtract cleanly.",
+          tag: "A = A₁ − A₂",
+        },
+        {
+          title: "First Moment of Area",
+          desc: "The product of an area and the perpendicular distance from its centroid to a reference axis (Qx = ȳA, Qy = x̄A).",
+          tag: "x̄ = Σx̄iAi / ΣAi",
+        },
+        {
+          title: "Semicircle Centroid",
+          desc: "For a semicircle of radius r, the centroid lies on its axis of symmetry at a distance of 4r / (3π) from its flat diameter.",
+          tag: "d = 4r / 3π",
+        },
+        {
+          title: "Quarter-Circle Centroid",
+          desc: "For a quarter circle of radius R, the centroid lies 4R / (3π) from each straight radial edge.",
+          tag: "x̄ = ȳ = 4R / 3π",
+        },
+        {
+          title: "Axis of Symmetry",
+          desc: "Whenever a composite shape is symmetric about an axis (such as the y-axis in 5.8 or y = x in 5.9), the centroid lies on that line.",
+          tag: "Symmetric ⇒ x̄ = 0 or x̄ = ȳ",
+        },
+      ];
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* Dark Navy Header Banner with Yellow Accent Border */}
+          <header className="bg-[#0B2239] text-white border-b-4 border-[#FACC15]">
+            <div className="mx-auto max-w-5xl px-4 sm:px-6 py-6">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                Statics of Rigid Bodies — Interactive Solver Portfolio
+              </h1>
+              <p className="mt-1.5 text-sm text-slate-200">
+                Student Name: <span className="font-semibold">GONZALES, WARREN G.</span> | Section: BSCE 2110 | Topic: Centroids of Plane Areas | Units: in, mm
+              </p>
+            </div>
+          </header>
+
+          {/* Main Content Container */}
+          <main className="mx-auto max-w-5xl w-full px-4 sm:px-6 py-8 space-y-8 flex-1">
+            {/* Key Definitions Section */}
+            <section className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+              <div className="pb-4 border-b border-slate-200 mb-6">
+                <h2 className="text-xl font-extrabold text-[#0B2239]">
+                  Key Definitions: Centroids &amp; Composite Areas
+                </h2>
+                <span className="mt-2 inline-block rounded-md bg-[#EBF3FF] px-3 py-1 text-xs font-bold text-[#1D4ED8]">
+                  Source: Beer &amp; Johnston Statics Reference — Problems 5.7, 5.8 &amp; 5.9
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                {definitions.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                  >
+                    <div>
+                      <h3 className="text-sm font-bold text-[#0B2239] mb-2">
+                        {item.title}
+                      </h3>
+                      <p className="text-[13px] leading-relaxed text-slate-600 mb-4">
+                        {item.desc}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="inline-block rounded bg-[#EBF3FF] px-2.5 py-1 text-xs font-bold text-[#1D4ED8]">
+                        {item.tag}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded-lg bg-[#F4F7FB] border-l-4 border-[#0B2239] p-5">
+                <h3 className="text-sm font-extrabold text-[#0B2239] mb-2.5">
+                  Key Composite Area Summary
+                </h3>
+                <ul className="list-disc pl-5 space-y-1.5 text-[13px] text-slate-700">
+                  <li>
+                    <strong className="text-slate-900">Negative Area Subtraction:</strong>{" "}
+                    All three problems (5.7, 5.8, and 5.9) subtract a curved or rectangular cutout from a base shape.
+                  </li>
+                  <li>
+                    <strong className="text-slate-900">Centroid Formulas:</strong>{" "}
+                    x̄ = (Σ x̄<sub>i</sub>A<sub>i</sub>) / (Σ A<sub>i</sub>) and ȳ = (Σ ȳ<sub>i</sub>A<sub>i</sub>) / (Σ A<sub>i</sub>).
+                  </li>
+                  <li>
+                    <strong className="text-slate-900">Reference Axes:</strong>{" "}
+                    Measure every centroid coordinate directly from the shown x-y origin before multiplying by its signed area.
+                  </li>
+                </ul>
+              </div>
+            </section>
+
+            {/* Solver 1: Problem 5.7 (Rectangle with Semicircular Cutout) */}
+            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+              <div>
+                <h2 className="text-xl font-extrabold text-[#0B2239]">
+                  Solver 1: Rectangle with Semicircular Cutout
+                </h2>
+                <span className="mt-1.5 inline-block rounded-md bg-[#EBF3FF] px-3 py-1 text-xs font-bold text-[#1D4ED8]">
+                  Source: Beer &amp; Johnston Problem 5.7 — Composite Area Subtraction
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 flex flex-col items-center">
+                  <svg viewBox="0 0 320 200" className="w-full max-w-xs h-auto">
+                    <line x1="65" y1="165" x2="270" y2="165" stroke="#334155" strokeWidth="1.5" />
+                    <text x="275" y="169" fontSize="11" fontWeight="bold" fill="#334155">x</text>
+                    <line x1="65" y1="165" x2="65" y2="15" stroke="#334155" strokeWidth="1.5" />
+                    <text x="53" y="22" fontSize="11" fontWeight="bold" fill="#334155">y</text>
+                    {/* Rectangle with right semicircular cutout */}
+                    <path
+                      d="M 65 25 L 155 25 L 155 43 A 42 42 0 0 0 155 127 L 155 165 L 65 165 Z"
+                      fill="#BFDBFE"
+                      stroke="#1E3A8A"
+                      strokeWidth="2"
+                    />
+                    <line x1="155" y1="85" x2="125" y2="112" stroke="#DC2626" strokeWidth="1.5" />
+                    <text x="115" y="102" fontSize="10" fontWeight="bold" fill="#DC2626">r = {rCut57}"</text>
+                    <text x="110" y="180" textAnchor="middle" fontSize="10" fill="#475569">{rectW} in.</text>
+                    <text x="180" y="55" fontSize="10" fill="#475569">{rectH - yCenter57}"</text>
+                    <text x="180" y="145" fontSize="10" fill="#475569">{yCenter57}"</text>
+                    <circle cx="102" cy="99" r="4" fill="#DC2626" />
+                    <text x="86" y="96" fontSize="10" fontWeight="bold" fill="#DC2626">C</text>
+                  </svg>
+                  <p className="text-[11px] text-slate-500 mt-2">
+                    Semicircle cutout centroid at x̄₂ = {rectW} − 4r/(3π) = {xSemi57.toFixed(2)} in.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Rectangle Width (in.)
+                    </label>
+                    <input type="number" step="1" value={rectW} onChange={(e) => setRectW(Number(e.target.value) || 0)} className={inputClass} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Rectangle Height (in.)
+                    </label>
+                    <input type="number" step="1" value={rectH} onChange={(e) => setRectH(Number(e.target.value) || 0)} className={inputClass} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Cutout Radius r (in.)
+                    </label>
+                    <input type="number" step="1" value={rCut57} onChange={(e) => setRCut57(Number(e.target.value) || 0)} className={inputClass} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Cutout Center y (in.)
+                    </label>
+                    <input type="number" step="1" value={yCenter57} onChange={(e) => setYCenter57(Number(e.target.value) || 0)} className={inputClass} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-blue-100 bg-[#F0F6FF] p-4 space-y-1.5 text-sm">
+                <h3 className="font-bold text-[#0B2239] mb-2">Step-by-Step Centroid Calculation</h3>
+                <ul className="list-disc pl-5 space-y-1 text-slate-700">
+                  <li>
+                    <strong>Rectangle (+):</strong> A₁ = {aRect57.toFixed(1)} in², x̄₁ = {xRect57.toFixed(2)} in., ȳ₁ = {yRect57.toFixed(2)} in.
+                  </li>
+                  <li>
+                    <strong>Semicircle Cutout (−):</strong> A₂ = −{aSemi57.toFixed(2)} in², x̄₂ = {xSemi57.toFixed(2)} in., ȳ₂ = {ySemi57.toFixed(2)} in.
+                  </li>
+                  <li>
+                    <strong>Net Centroid:</strong> x̄ = <strong>{xBar57.toFixed(2)} in.</strong>, ȳ = <strong>{yBar57.toFixed(2)} in.</strong>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="rounded-lg bg-[#0B2239] p-4 text-white">
+                  <div className="text-xs text-slate-300 mb-1">Net Area (A)</div>
+                  <div className="text-2xl font-bold">{aNet57.toFixed(1)} in²</div>
+                </div>
+                <div className="rounded-lg bg-[#0B2239] p-4 text-white">
+                  <div className="text-xs text-slate-300 mb-1">Centroid x̄</div>
+                  <div className="text-2xl font-bold">{xBar57.toFixed(2)} in.</div>
+                </div>
+                <div className="rounded-lg bg-[#0B2239] p-4 text-white">
+                  <div className="text-xs text-slate-300 mb-1">Centroid ȳ</div>
+                  <div className="text-2xl font-bold">{yBar57.toFixed(2)} in.</div>
+                </div>
+              </div>
+            </section>
+
+            {/* Solver 2: Problem 5.8 (Semicircle with Rectangular Cutout) */}
+            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+              <div>
+                <h2 className="text-xl font-extrabold text-[#0B2239]">
+                  Solver 2: Semicircle with Rectangular Cutout
+                </h2>
+                <span className="mt-1.5 inline-block rounded-md bg-[#EBF3FF] px-3 py-1 text-xs font-bold text-[#1D4ED8]">
+                  Source: Beer &amp; Johnston Problem 5.8 — Negative Area Subtraction Method
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 flex flex-col items-center">
+                  <svg viewBox="0 0 320 175" className="w-full max-w-xs h-auto">
+                    <line x1="25" y1="145" x2="295" y2="145" stroke="#334155" strokeWidth="1.5" />
+                    <text x="300" y="149" fontSize="11" fontWeight="bold" fill="#334155">x</text>
+                    <line x1="160" y1="15" x2="160" y2="155" stroke="#334155" strokeWidth="1.5" strokeDasharray="4" />
+                    <text x="165" y="22" fontSize="11" fontWeight="bold" fill="#334155">y</text>
+                    <path d="M 60 145 A 100 100 0 0 1 260 145 Z" fill="#BFDBFE" stroke="#1E3A8A" strokeWidth="2" />
+                    <rect x="134" y="103" width="52" height="42" fill="#F8FAFC" stroke="#1E3A8A" strokeWidth="1.5" />
+                    <text x="215" y="95" fontSize="10" fontWeight="bold" fill="#1E3A8A">r = {rSemi58} in.</text>
+                    <text x="160" y="160" textAnchor="middle" fontSize="10" fill="#475569">{wCut58} in.</text>
+                    <text x="128" y="128" textAnchor="end" fontSize="10" fill="#475569">{hCut58}"</text>
+                    <circle cx="160" cy="99" r="4" fill="#DC2626" />
+                    <text x="168" y="97" fontSize="10" fontWeight="bold" fill="#DC2626">C</text>
+                  </svg>
+                  <p className="text-[11px] text-slate-500 mt-2">
+                    Symmetric about the y-axis, so x̄ = 0 in.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="col-span-2">
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Semicircle Radius r (in.)
+                    </label>
+                    <input type="number" step="1" value={rSemi58} onChange={(e) => setRSemi58(Number(e.target.value) || 0)} className={inputClass} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Cutout Width (in.)
+                    </label>
+                    <input type="number" step="1" value={wCut58} onChange={(e) => setWCut58(Number(e.target.value) || 0)} className={inputClass} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Cutout Height (in.)
+                    </label>
+                    <input type="number" step="1" value={hCut58} onChange={(e) => setHCut58(Number(e.target.value) || 0)} className={inputClass} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-blue-100 bg-[#F0F6FF] p-4 space-y-1.5 text-sm">
+                <h3 className="font-bold text-[#0B2239] mb-2">Step-by-Step Centroid Calculation</h3>
+                <ul className="list-disc pl-5 space-y-1 text-slate-700">
+                  <li>
+                    <strong>Semicircle (+):</strong> A₁ = {aSemi58.toFixed(2)} in², ȳ₁ = 4r/(3π) = <strong>{ySemi58.toFixed(3)} in.</strong>
+                  </li>
+                  <li>
+                    <strong>Rectangular Cutout (−):</strong> A₂ = −{aCut58.toFixed(1)} in², ȳ₂ = <strong>{yCut58.toFixed(2)} in.</strong>
+                  </li>
+                  <li>
+                    <strong>Net Centroid:</strong> x̄ = <strong>0 in.</strong>, ȳ = <strong>{yBar58.toFixed(2)} in.</strong>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="rounded-lg bg-[#0B2239] p-4 text-white">
+                  <div className="text-xs text-slate-300 mb-1">Net Area (A)</div>
+                  <div className="text-2xl font-bold">{aNet58.toFixed(1)} in²</div>
+                </div>
+                <div className="rounded-lg bg-[#0B2239] p-4 text-white">
+                  <div className="text-xs text-slate-300 mb-1">Centroid x̄</div>
+                  <div className="text-2xl font-bold">0.00 in.</div>
+                </div>
+                <div className="rounded-lg bg-[#0B2239] p-4 text-white">
+                  <div className="text-xs text-slate-300 mb-1">Centroid ȳ</div>
+                  <div className="text-2xl font-bold">{yBar58.toFixed(2)} in.</div>
+                </div>
+              </div>
+            </section>
+
+            {/* Solver 3: Problem 5.9 (Quarter-Circular Spandrel) */}
+            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+              <div>
+                <h2 className="text-xl font-extrabold text-[#0B2239]">
+                  Solver 3: Quarter-Circular Spandrel
+                </h2>
+                <span className="mt-1.5 inline-block rounded-md bg-[#EBF3FF] px-3 py-1 text-xs font-bold text-[#1D4ED8]">
+                  Source: Beer &amp; Johnston Problem 5.9 — Square Minus Quarter Circle
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 flex flex-col items-center">
+                  <svg viewBox="0 0 300 185" className="w-full max-w-xs h-auto">
+                    <line x1="75" y1="150" x2="255" y2="150" stroke="#334155" strokeWidth="1.5" />
+                    <text x="260" y="154" fontSize="11" fontWeight="bold" fill="#334155">x</text>
+                    <line x1="75" y1="150" x2="75" y2="15" stroke="#334155" strokeWidth="1.5" />
+                    <text x="63" y="22" fontSize="11" fontWeight="bold" fill="#334155">y</text>
+                    {/* Spandrel: Square minus quarter circle centered at (195, 30) */}
+                    <path d="M 75 150 L 195 150 A 120 120 0 0 1 75 30 Z" fill="#BFDBFE" stroke="#1E3A8A" strokeWidth="2" />
+                    <rect x="75" y="30" width="120" height="120" fill="none" stroke="#94A3B8" strokeWidth="1" strokeDasharray="4" />
+                    <circle cx="195" cy="30" r="3" fill="#334155" />
+                    <line x1="195" y1="30" x2="115" y2="115" stroke="#334155" strokeWidth="1.2" strokeDasharray="3" />
+                    <text x="160" y="80" fontSize="10" fontWeight="bold" fill="#334155">{rad59} mm</text>
+                    <text x="135" y="166" textAnchor="middle" fontSize="10" fill="#475569">{rad59} mm</text>
+                    <text x="48" y="95" fontSize="10" fill="#475569">{rad59} mm</text>
+                    <circle cx="102" cy="123" r="4" fill="#DC2626" />
+                    <text x="110" y="121" fontSize="10" fontWeight="bold" fill="#DC2626">C</text>
+                  </svg>
+                  <p className="text-[11px] text-slate-500 mt-2">
+                    Symmetric about y = x, so x̄ = ȳ.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Square Side / Radius R (mm)
+                    </label>
+                    <input type="number" step="5" value={rad59} onChange={(e) => setRad59(Number(e.target.value) || 0)} className={inputClass} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-blue-100 bg-[#F0F6FF] p-4 space-y-1.5 text-sm">
+                <h3 className="font-bold text-[#0B2239] mb-2">Step-by-Step Centroid Calculation</h3>
+                <ul className="list-disc pl-5 space-y-1 text-slate-700">
+                  <li>
+                    <strong>Square (+):</strong> A₁ = {aSq59.toFixed(1)} mm², x̄₁ = ȳ₁ = {cSq59.toFixed(2)} mm
+                  </li>
+                  <li>
+                    <strong>Quarter Circle (−):</strong> A₂ = −{aQtr59.toFixed(2)} mm², x̄₂ = ȳ₂ = R − 4R/(3π) = <strong>{cQtr59.toFixed(2)} mm</strong>
+                  </li>
+                  <li>
+                    <strong>Net Centroid:</strong> x̄ = ȳ = <strong>{xBar59.toFixed(2)} mm</strong>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="rounded-lg bg-[#0B2239] p-4 text-white">
+                  <div className="text-xs text-slate-300 mb-1">Net Area (A)</div>
+                  <div className="text-2xl font-bold">{aNet59.toFixed(1)} mm²</div>
+                </div>
+                <div className="rounded-lg bg-[#0B2239] p-4 text-white">
+                  <div className="text-xs text-slate-300 mb-1">Centroid x̄</div>
+                  <div className="text-2xl font-bold">{xBar59.toFixed(2)} mm</div>
+                </div>
+                <div className="rounded-lg bg-[#0B2239] p-4 text-white">
+                  <div className="text-xs text-slate-300 mb-1">Centroid ȳ</div>
+                  <div className="text-2xl font-bold">{yBar59.toFixed(2)} mm</div>
+                </div>
+              </div>
+            </section>
+          </main>
+
+          <footer className="text-center text-xs text-slate-400 py-6">
+            Statics of Rigid Bodies — Interactive Centroid Solver Portfolio
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
